@@ -1,23 +1,28 @@
 <!doctype html>
 <html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Український трекер часу для навчання, роботи, спорту та особистих категорій.">
+<meta name="theme-color" content="#eef1f6">
 <title>Мій час</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Мій час">
 <meta name="claude:search" content="Трекер звичок і часу українською. Можна записувати хвилини або запускати таймер для навчання, роботи, спорту, YouTube та власних категорій. Показує графіки за тиждень, місяць і пів року.">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f6;--card:#fff;--tx:#17203a;--mu:#5d6680;--ln:#dce1ec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10141f;--card:#1b2132;--tx:#eef1fa;--mu:#9da6c0;--ln:#2d354b;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#10141f;--card:#1b2132;--tx:#eef1fa;--mu:#9da6c0;--ln:#2d354b;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 Onest,-apple-system,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{max-width:520px;margin:auto;padding:16px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.head>div>p{margin:0}
+.theme{flex:0 0 44px;width:44px;padding:8px}
 h1{font-size:40px;font-weight:800;margin:0}h2{font-size:18px;margin:24px 0 8px}
 p{margin:4px 0;color:var(--mu)}
 section{background:var(--card);border-radius:16px;padding:14px}
 button,input{font:inherit;font-size:16px;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:8px 12px}
 button{touch-action:manipulation}button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid #4766e8;outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}
 .on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .cat{flex:1 0 45%;text-align:left;border-left:8px solid}
@@ -28,8 +33,8 @@ input{min-width:0;width:100%}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 .bar{height:8px;border-radius:4px;margin-top:2px}
 </style></head><body><main>
-<p>Сьогодні записано</p><h1 id="today">0 хв</h1>
-<p id="status">Завантаження…</p>
+<div class="head"><div><p>Сьогодні записано</p><h1 id="today">0 хв</h1></div><button id="theme" class="theme" type="button" aria-label="Змінити тему">🌙</button></div>
+<p id="status" role="status" aria-live="polite">Завантаження…</p>
 <h2>Додати час</h2>
 <section>
 <div class="row" id="cats"></div>
@@ -71,7 +76,7 @@ function render(){
  const E=all(),now=new Date(),y=now.getFullYear(),mo=now.getMonth(),dd=now.getDate(),C=cats();
  const total=a=>a.reduce((s,e)=>s+e.m,0);
  $('today').textContent=fmt(total(E.filter(e=>e.d===iso(now))));
- $('cats').replaceChildren();C.forEach((n,i)=>{const b=el('button',n,$('cats'),'cat'+(i===sel?' on':''));b.style.borderLeftColor=color(C[i]);b.onclick=()=>{sel=i;del='';render()}});
+ $('cats').replaceChildren();C.forEach((n,i)=>{const b=el('button',n,$('cats'),'cat'+(i===sel?' on':''));b.type='button';b.setAttribute('aria-pressed',i===sel?'true':'false');b.style.borderLeftColor=color(C[i]);b.onclick=()=>{sel=i;del='';render()}});
  if(sel>=C.length)sel=0;
  $('color').value=color(C[sel]);
  $('delrow').replaceChildren();
@@ -104,6 +109,21 @@ function render(){
 [15,30,45,60].forEach(v=>el('button',v+' хв',$('quick')).onclick=()=>$('min').value=v);
 $('color').onchange=()=>{col={...col,[cats()[sel]]:$('color').value};save('all');render()};
 $('date').value=iso(new Date());$('date').onchange=render;
+$('min').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
+$('newcat').onkeydown=e=>{if(e.key==='Enter')$('addcat').click()};
+$('theme').onclick=()=>{
+ const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ applyTheme(next);
+};
+function applyTheme(theme){
+ document.documentElement.dataset.theme=theme;
+ const dark=theme==='dark';
+ $('theme').textContent=dark?'☀':'🌙';
+ $('theme').setAttribute('aria-label',dark?'Увімкнути світлу тему':'Увімкнути темну тему');
+ document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#10141f':'#eef1f6');
+ store('time-theme',theme);
+}
+applyTheme(store('time-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 $('add').onclick=()=>{const m=Math.round(+$('min').value),d=$('date').value;if(!(m>0&&m<=1440)||!d){$('status').textContent='Вкажи дату і від 1 до 1440 хвилин.';return}addEntry(cats()[sel],m,d);$('min').value='';$('status').textContent='Додано: '+cats()[sel]+', '+fmt(m)};
 $('timer').onclick=()=>{const t=store('time-timer');
  if(!t){store('time-timer',{c:cats()[sel],s:Date.now()});if(!store('time-timer'))$('status').textContent='Таймер недоступний у цьому браузері.';render();return}
@@ -118,10 +138,10 @@ $('exp').onclick=async()=>{const name='mii-chas-'+iso(new Date())+'.json',f=new 
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
  const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async()=>{try{const d=JSON.parse(await $('file').files[0].text());let n=0;
+$('file').onchange=async()=>{try{const d=JSON.parse(await $('file').files[0].text());if(!d||typeof d.M!=='object'||d.M===null||Array.isArray(d.M))throw 0;let n=0;
  const add={};for(const k in d.M){if(!/^\d{4}-\d{2}$/.test(k))throw 0;for(const id in d.M[k]){const e=d.M[k][id];if(typeof e.c!=='string'||!(e.m>0)||!String(e.d).startsWith(k))throw 0;(add[k]=add[k]||{})[id]=e;n++}}
  for(const k in add)M[k]={...M[k],...add[k]};
- extra=[...new Set(extra.concat(d.extra.filter(x=>typeof x==='string'&&!BASE.includes(x))))];
+ extra=[...new Set(extra.concat(Array.isArray(d.extra)?d.extra.filter(x=>typeof x==='string'&&!BASE.includes(x)):[]))];
  if(Array.isArray(d.off))off=d.off.filter(x=>BASE.includes(x));for(const k in d.col||{})if(/^#[0-9a-f]{6}$/i.test(d.col[k]))col[k]=d.col[k];save('all');render();$('status').textContent='Відновлено записів: '+n}catch(e){$('status').textContent='Це не файл копії трекера.'}$('file').value=''};
 navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
 'serviceWorker' in navigator&&navigator.serviceWorker.register('sw.js');
