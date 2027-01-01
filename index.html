@@ -33,6 +33,7 @@ input{min-width:0;width:100%}
 <h2>Додати час</h2>
 <section>
 <div class="row" id="cats"></div>
+<label class="item">Колір обраної категорії<input id="color" type="color" style="width:64px;height:44px;padding:4px"></label>
 <div class="row" id="delrow"></div>
 <div class="row" id="quick"></div>
 <div class="row"><input id="min" type="number" inputmode="numeric" min="1" max="1440" placeholder="Хвилини" aria-label="Хвилини"><input id="date" type="date" aria-label="Дата"></div>
@@ -51,17 +52,17 @@ input{min-width:0;width:100%}
 const $=i=>document.getElementById(i);
 const COL=['#4766e8','#e8833a','#23a272','#e0445c','#a85bd0','#1797b5','#b59412','#7a849e'];
 const BASE=['Навчання','Робота','Спорт','YouTube','Соцмережі','Читання'];
-let M={},extra=[],sel=0,del='',per=0,ready=false,db=null,uid,chain=Promise.resolve();
+let M={},col={},off=[],extra=[],sel=0,del='',per=0,ready=false,db=null,uid,chain=Promise.resolve();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=(y,m,d)=>new Date(y,m,d);
 const fmt=m=>m<60?m+' хв':Math.floor(m/60)+' год'+(m%60?' '+m%60+' хв':'');
-const cats=()=>BASE.concat(extra);
-const color=i=>COL[i%COL.length];
+const cats=()=>BASE.concat(extra).filter(n=>!off.includes(n));
+const color=n=>{if(col[n])return col[n];const i=BASE.concat(extra).indexOf(n);return COL[i<0?7:i%COL.length]};
 const all=()=>Object.entries(M).flatMap(([k,o])=>Object.entries(o).map(([id,e])=>({id,k,...e})));
 function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function save(key){
- if(!db){try{localStorage.setItem('time-data',JSON.stringify({M,extra}))}catch(e){setTimeout(()=>$('status').textContent='Не вдалося зберегти: немає місця або доступу.')}return}
+ if(!db){try{localStorage.setItem('time-data',JSON.stringify({M,extra,off,col}))}catch(e){setTimeout(()=>$('status').textContent='Не вдалося зберегти: немає місця або доступу.')}return}
  const body=key==='cats'?{l:extra}:{e:{...M[key]}};
  chain=chain.then(()=>db.doc('data/users/'+uid+'/'+key).set(body)).catch(()=>{$('status').textContent='Не вдалося зберегти. Перевір інтернет і повтори.'});
 }
@@ -70,10 +71,11 @@ function render(){
  const E=all(),now=new Date(),y=now.getFullYear(),mo=now.getMonth(),dd=now.getDate(),C=cats();
  const total=a=>a.reduce((s,e)=>s+e.m,0);
  $('today').textContent=fmt(total(E.filter(e=>e.d===iso(now))));
- $('cats').replaceChildren();C.forEach((n,i)=>{const b=el('button',n,$('cats'),'cat'+(i===sel?' on':''));b.style.borderLeftColor=color(i);b.onclick=()=>{sel=i;del='';render()}});
+ $('cats').replaceChildren();C.forEach((n,i)=>{const b=el('button',n,$('cats'),'cat'+(i===sel?' on':''));b.style.borderLeftColor=color(C[i]);b.onclick=()=>{sel=i;del='';render()}});
  if(sel>=C.length)sel=0;
+ $('color').value=color(C[sel]);
  $('delrow').replaceChildren();
- if(sel>=BASE.length){const n=C[sel],b=el('button',del===n?'Натисни ще раз, щоб видалити «'+n+'»':'Видалити категорію «'+n+'»',$('delrow'));b.disabled=!ready;b.onclick=()=>{if(del!==n){del=n;render();return}extra=extra.filter(x=>x!==n);sel=0;del='';save('cats');$('status').textContent='Категорію «'+n+'» видалено. Старі записи лишаються у звітах.';render()}}
+ if(C.length>1){const n=C[sel],b=el('button',del===n?'Натисни ще раз, щоб видалити «'+n+'»':'Видалити категорію «'+n+'»',$('delrow'));b.disabled=!ready;b.onclick=()=>{if(del!==n){del=n;render();return}if(BASE.includes(n))off=[...off,n];else extra=extra.filter(x=>x!==n);sel=0;del='';save('cats');$('status').textContent='Категорію «'+n+'» видалено. Старі записи лишаються у звітах.';render()}}
  E.forEach(e=>{if(!C.includes(e.c))C.push(e.c)});
  $('tabs').replaceChildren();['Тиждень','Місяць','Пів року'].forEach((n,i)=>{const b=el('button',n,$('tabs'),i===per?'on':'');b.onclick=()=>{per=i;render()}});
  const B=[];
@@ -84,14 +86,14 @@ function render(){
  const P=inR(B[0][1],B[B.length-1][2]),sums=B.map(b=>total(inR(b[1],b[2]))),max=Math.max(1,...sums);
  $('sum').textContent=P.length?'Разом: '+fmt(total(P))+'. Найвищий стовпчик: '+fmt(max):'Ще немає записів за цей період. Додай перший вище.';
  $('chart').replaceChildren();$('lab').replaceChildren();
- B.forEach(([n,a,b],j)=>{const col=el('div','',$('chart'),'col');col.title=fmt(sums[j]);const R=inR(a,b);C.forEach((_,i)=>{const v=total(R.filter(e=>e.c===C[i]));if(v){const s=el('div','',col);s.style.cssText='height:'+v/max*100+'%;background:'+color(i)}});el('span',n,$('lab'))});
+ B.forEach(([n,a,b],j)=>{const col=el('div','',$('chart'),'col');col.title=fmt(sums[j]);const R=inR(a,b);C.forEach((_,i)=>{const v=total(R.filter(e=>e.c===C[i]));if(v){const s=el('div','',col);s.style.cssText='height:'+v/max*100+'%;background:'+color(C[i])}});el('span',n,$('lab'))});
  $('list').replaceChildren();
  const pie=$('pie'),T=total(P);let from=0;pie.replaceChildren();pie.style.display=T?'block':'none';
  const svg=(tag,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in a)e.setAttribute(k,a[k]);pie.append(e);return e};
  const S=C.map((n,i)=>[n,i,total(P.filter(e=>e.c===n))/T*100]).filter(r=>r[2]>0);
- S.forEach(([n,i,p])=>{svg('circle',{r:25,fill:'none',stroke:color(i),'stroke-width':50,pathLength:100,'stroke-dasharray':p+' '+(100-p),'stroke-dashoffset':-from,transform:'rotate(-90)'}).append(n+': '+Math.round(p)+'%');from+=p});
+ S.forEach(([n,i,p])=>{svg('circle',{r:25,fill:'none',stroke:color(C[i]),'stroke-width':50,pathLength:100,'stroke-dasharray':p+' '+(100-p),'stroke-dashoffset':-from,transform:'rotate(-90)'}).append(n+': '+Math.round(p)+'%');from+=p});
  from=0;S.forEach(([n,i,p])=>{const a=(from+p/2)/100*2*Math.PI;from+=p;if(p>=7)svg('text',{x:33*Math.sin(a),y:-33*Math.cos(a)+2,'text-anchor':'middle','font-size':6,'font-weight':800,fill:'#fff',stroke:'#000','stroke-width':1.2,'paint-order':'stroke'}).textContent=Math.round(p)+'%'});
- C.map((n,i)=>[n,i,total(P.filter(e=>e.c===n))]).filter(r=>r[2]).sort((a,b)=>b[2]-a[2]).forEach(([n,i,v])=>{const r=el('div','',$('list'),'item');el('span',n,r);el('span',fmt(v)+', '+Math.round(v/total(P)*100)+'%',r);const bar=el('div','',$('list'),'bar');bar.style.cssText='width:'+v/total(P)*100+'%;background:'+color(i)});
+ C.map((n,i)=>[n,i,total(P.filter(e=>e.c===n))]).filter(r=>r[2]).sort((a,b)=>b[2]-a[2]).forEach(([n,i,v])=>{const r=el('div','',$('list'),'item');el('span',n,r);el('span',fmt(v)+', '+Math.round(v/total(P)*100)+'%',r);const bar=el('div','',$('list'),'bar');bar.style.cssText='width:'+v/total(P)*100+'%;background:'+color(C[i])});
  $('log').replaceChildren();const L=E.filter(e=>e.d===$('date').value);
  if(!L.length)el('p','Записів немає.',$('log'));
  L.forEach(e=>{const r=el('div','',$('log'),'item');el('span',e.c+', '+fmt(e.m),r);const b=el('button','Видалити',r);b.disabled=!ready;b.onclick=()=>{const o={...M[e.k]};delete o[e.id];M[e.k]=o;save(e.k);render()}});
@@ -100,18 +102,19 @@ function render(){
  $('timer').textContent=t?'Стоп: '+t.c+', '+Math.floor((Date.now()-t.s)/60000)+' хв':'Старт таймера';
 }
 [15,30,45,60].forEach(v=>el('button',v+' хв',$('quick')).onclick=()=>$('min').value=v);
+$('color').onchange=()=>{col={...col,[cats()[sel]]:$('color').value};save('all');render()};
 $('date').value=iso(new Date());$('date').onchange=render;
 $('add').onclick=()=>{const m=Math.round(+$('min').value),d=$('date').value;if(!(m>0&&m<=1440)||!d){$('status').textContent='Вкажи дату і від 1 до 1440 хвилин.';return}addEntry(cats()[sel],m,d);$('min').value='';$('status').textContent='Додано: '+cats()[sel]+', '+fmt(m)};
 $('timer').onclick=()=>{const t=store('time-timer');
  if(!t){store('time-timer',{c:cats()[sel],s:Date.now()});if(!store('time-timer'))$('status').textContent='Таймер недоступний у цьому браузері.';render();return}
  const m=Math.min(1440,Math.round((Date.now()-t.s)/60000));store('time-timer',null);
  if(m>0){addEntry(t.c,m,iso(new Date(t.s)));$('status').textContent='Таймер записано: '+fmt(m)}else{$('status').textContent='Менше хвилини, не записано.';render()}};
-$('addcat').onclick=()=>{const n=$('newcat').value.trim();if(!n||cats().includes(n))return;extra=[...extra,n];sel=cats().length-1;$('newcat').value='';save('cats');render()};
+$('addcat').onclick=()=>{const n=$('newcat').value.trim();if(!n||cats().includes(n))return;if(BASE.includes(n))off=off.filter(x=>x!==n);else extra=[...extra,n];sel=cats().indexOf(n);$('newcat').value='';save('cats');render()};
 setInterval(()=>{if(store('time-timer'))render()},15000);
-function local(){const s=store('time-data');if(s){M=s.M;extra=s.extra}ready=true;$('status').textContent='Дані зберігаються лише в цьому браузері.';render()}
+function local(){const s=store('time-data');if(s){M=s.M;extra=s.extra;off=s.off||[];col=s.col||{}}ready=true;$('status').textContent='Дані зберігаються лише в цьому браузері.';render()}
 render();
 local();
-$('exp').onclick=async()=>{const name='mii-chas-'+iso(new Date())+'.json',f=new File([JSON.stringify({M,extra})],name,{type:'application/json'});
+$('exp').onclick=async()=>{const name='mii-chas-'+iso(new Date())+'.json',f=new File([JSON.stringify({M,extra,off,col})],name,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
  const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click()};
 $('imp').onclick=()=>$('file').click();
@@ -119,7 +122,7 @@ $('file').onchange=async()=>{try{const d=JSON.parse(await $('file').files[0].tex
  const add={};for(const k in d.M){if(!/^\d{4}-\d{2}$/.test(k))throw 0;for(const id in d.M[k]){const e=d.M[k][id];if(typeof e.c!=='string'||!(e.m>0)||!String(e.d).startsWith(k))throw 0;(add[k]=add[k]||{})[id]=e;n++}}
  for(const k in add)M[k]={...M[k],...add[k]};
  extra=[...new Set(extra.concat(d.extra.filter(x=>typeof x==='string'&&!BASE.includes(x))))];
- save('all');render();$('status').textContent='Відновлено записів: '+n}catch(e){$('status').textContent='Це не файл копії трекера.'}$('file').value=''};
+ if(Array.isArray(d.off))off=d.off.filter(x=>BASE.includes(x));for(const k in d.col||{})if(/^#[0-9a-f]{6}$/i.test(d.col[k]))col[k]=d.col[k];save('all');render();$('status').textContent='Відновлено записів: '+n}catch(e){$('status').textContent='Це не файл копії трекера.'}$('file').value=''};
 navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
 'serviceWorker' in navigator&&navigator.serviceWorker.register('sw.js');
 </script></body></html>
