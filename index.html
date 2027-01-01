@@ -2,40 +2,50 @@
 <html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Український трекер часу для навчання, роботи, спорту та особистих категорій.">
-<meta name="theme-color" content="#eef1f6">
+<meta name="theme-color" content="#edf2fa">
 <title>Мій час</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Мій час">
 <meta name="claude:search" content="Трекер звичок і часу українською. Можна записувати хвилини або запускати таймер для навчання, роботи, спорту, YouTube та власних категорій. Показує графіки за тиждень, місяць і пів року.">
 <style>
-:root{--bg:#eef1f6;--card:#fff;--tx:#17203a;--mu:#5d6680;--ln:#dce1ec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10141f;--card:#1b2132;--tx:#eef1fa;--mu:#9da6c0;--ln:#2d354b;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#10141f;--card:#1b2132;--tx:#eef1fa;--mu:#9da6c0;--ln:#2d354b;color-scheme:dark}
+:root{--bg:#edf2fa;--card:rgba(255,255,255,.66);--control:rgba(255,255,255,.48);--tx:#172033;--mu:#69758c;--ln:rgba(255,255,255,.78);--accent:#3478f6;--accent2:#755cf5;--shadow:0 16px 44px rgba(41,57,88,.12);--glow1:rgba(100,155,255,.24);--glow2:rgba(181,137,255,.2);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101522;--card:rgba(27,34,52,.74);--control:rgba(255,255,255,.055);--tx:#f3f5fb;--mu:#a4aec3;--ln:rgba(255,255,255,.1);--shadow:0 18px 48px rgba(0,0,0,.28);--glow1:rgba(58,101,207,.24);--glow2:rgba(109,69,166,.2);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101522;--card:rgba(27,34,52,.74);--control:rgba(255,255,255,.055);--tx:#f3f5fb;--mu:#a4aec3;--ln:rgba(255,255,255,.1);--shadow:0 18px 48px rgba(0,0,0,.28);--glow1:rgba(58,101,207,.24);--glow2:rgba(109,69,166,.2);color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:520px;margin:auto;padding:16px}
+body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 8% 0%,var(--glow1),transparent 44%),radial-gradient(ellipse at 92% 18%,var(--glow2),transparent 40%),var(--bg);background-attachment:fixed;color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:520px;margin:auto;padding:24px 16px 32px}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .head>div>p{margin:0}
-.theme{flex:0 0 44px;width:44px;padding:8px}
-h1{font-size:40px;font-weight:800;margin:0}h2{font-size:18px;margin:24px 0 8px}
+.theme{flex:0 0 46px;width:46px;height:46px;padding:8px;border-radius:50%;font-size:18px}
+h1{font-size:clamp(38px,11vw,52px);font-weight:750;letter-spacing:-1.8px;line-height:1.04;margin:4px 0 0}h2{font-size:19px;letter-spacing:-.35px;margin:26px 0 10px}
 p{margin:4px 0;color:var(--mu)}
-section{background:var(--card);border-radius:16px;padding:14px}
-button,input{font:inherit;font-size:16px;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:8px 12px}
-button{touch-action:manipulation}button:disabled{opacity:.4}
-button:focus-visible,input:focus-visible{outline:3px solid #4766e8;outline-offset:2px}
-summary:focus-visible{outline:3px solid #4766e8;outline-offset:2px;border-radius:4px}
+section{background:var(--card);border:1px solid var(--ln);border-radius:24px;padding:16px;box-shadow:var(--shadow);backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%)}
+button,input{font:inherit;font-size:16px;color:var(--tx);background:var(--control);border:1px solid var(--ln);border-radius:14px;min-height:46px;padding:9px 13px;box-shadow:0 2px 8px rgba(38,52,78,.035);transition:transform .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+button{touch-action:manipulation;cursor:pointer}
+button:active{transform:scale(.975)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 72%,transparent);outline-offset:2px}
 .management{margin-top:8px}
-.management>summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}
-.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
-.cat{flex:1 0 45%;text-align:left;border-left:8px solid}
+.management>summary{min-height:46px;padding:12px 4px;color:var(--accent);font-weight:650;cursor:pointer}
+.management[open]>summary{margin-bottom:4px}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}
+.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 25%,transparent)}
+.cat{flex:1 0 45%;text-align:left;border-left:4px solid;padding-left:14px;background:var(--control)}
+.cat.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+#subcats button,#quick button,#tabs button{border-radius:999px}
+#subcats button{min-height:40px;padding:7px 13px;font-size:14px}
+#quick button,#tabs button{font-size:14px}
+#add{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;box-shadow:0 7px 18px color-mix(in srgb,var(--accent) 27%,transparent);font-weight:650}
 input{min-width:0;width:100%}
 .chart{display:flex;align-items:flex-end;gap:4px;height:170px}
 .col{flex:1;height:100%;display:flex;flex-direction:column-reverse;min-width:0}
 .lab{display:flex;gap:4px;font-size:11px;color:var(--mu);text-align:center}.lab span{flex:1}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 .detail{display:flex;justify-content:space-between;gap:8px;margin:6px 0 0 12px;color:var(--mu);font-size:14px}
-.bar{height:8px;border-radius:4px;margin-top:2px}
+.bar{height:7px;border-radius:999px;margin-top:4px;opacity:.82}
+#status{display:inline-flex;align-items:center;min-height:28px;margin:10px 0 2px;padding:4px 10px;border:1px solid var(--ln);border-radius:999px;background:var(--control);font-size:13px;backdrop-filter:blur(12px)}
+#sum{font-weight:600}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style></head><body><main>
 <div class="head"><div><p>Сьогодні записано</p><h1 id="today">0 хв</h1></div><button id="theme" class="theme" type="button" aria-label="Змінити тему">🌙</button></div>
 <p id="status" role="status" aria-live="polite">Завантаження…</p>
@@ -163,7 +173,7 @@ function applyTheme(theme){
  const dark=theme==='dark';
  $('theme').textContent=dark?'☀':'🌙';
  $('theme').setAttribute('aria-label',dark?'Увімкнути світлу тему':'Увімкнути темну тему');
- document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#10141f':'#eef1f6');
+ document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#101522':'#edf2fa');
  store('time-theme',theme);
 }
 applyTheme(store('time-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
