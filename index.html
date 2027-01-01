@@ -23,6 +23,9 @@ section{background:var(--card);border-radius:16px;padding:14px}
 button,input{font:inherit;font-size:16px;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:8px 12px}
 button{touch-action:manipulation}button:disabled{opacity:.4}
 button:focus-visible,input:focus-visible{outline:3px solid #4766e8;outline-offset:2px}
+summary:focus-visible{outline:3px solid #4766e8;outline-offset:2px;border-radius:4px}
+.management{margin-top:8px}
+.management>summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}
 .on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
 .cat{flex:1 0 45%;text-align:left;border-left:8px solid}
@@ -41,11 +44,14 @@ input{min-width:0;width:100%}
 <div class="row" id="cats"></div>
 <p>Підпункт — необов’язково</p>
 <div class="row" id="subcats"></div>
-<label class="item">Колір обраної категорії<input id="color" type="color" style="width:64px;height:44px;padding:4px"></label>
+<details id="manageDetails" class="management">
+<summary>Керування сферами й підпунктами</summary>
+<label class="item">Колір обраної сфери<input id="color" type="color" style="width:64px;height:44px;padding:4px"></label>
 <div class="row" id="manage"></div>
 <div class="row"><input id="newcat" maxlength="20" placeholder="Нова сфера" aria-label="Нова сфера"><button id="addcat" style="flex:0 0 auto">Додати сферу</button></div>
 <div class="row"><input id="newsub" maxlength="20" placeholder="Новий підпункт" aria-label="Новий підпункт"><button id="addsub" style="flex:0 0 auto">Додати підпункт</button></div>
 <div class="row" id="submanage"></div>
+</details>
 <div class="row" id="quick"></div>
 <div class="row"><input id="min" type="number" inputmode="numeric" min="1" max="1440" placeholder="Хвилини" aria-label="Хвилини"><input id="date" type="date" aria-label="Дата"></div>
 <div class="row"><button id="add" class="on">Додати</button><button id="timer">Старт таймера</button></div>
