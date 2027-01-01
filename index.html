@@ -45,6 +45,16 @@ input{min-width:0;width:100%}
 .bar{height:7px;border-radius:999px;margin-top:4px;opacity:.82}
 #status{display:inline-flex;align-items:center;min-height:28px;margin:10px 0 2px;padding:4px 10px;border:1px solid var(--ln);border-radius:999px;background:var(--control);font-size:13px;backdrop-filter:blur(12px)}
 #sum{font-weight:600}
+.wheel-grid{display:grid;gap:10px}
+.wheel-scale{display:grid;grid-template-columns:minmax(110px,1.1fr) 1fr 34px;align-items:center;gap:9px}
+.wheel-scale label{font-size:14px;font-weight:650}
+.wheel-scale output{font-weight:800;text-align:center}
+.wheel-scale input[type=range]{width:100%;height:28px;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--accent)}
+#wheelSvg{display:block;width:100%;max-width:360px;margin:8px auto 4px;overflow:visible}
+.wheel-list{display:grid;gap:6px;margin-top:8px}
+.wheel-snapshot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ln)}
+.wheel-snapshot:first-child{border-top:0}
+.wheel-snapshot button{min-height:38px;padding:7px 10px;font-size:13px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style></head><body><main>
 <div class="head"><div><p>Сьогодні записано</p><h1 id="today">0 хв</h1></div><button id="theme" class="theme" type="button" aria-label="Змінити тему">🌙</button></div>
@@ -66,6 +76,15 @@ input{min-width:0;width:100%}
 <div class="row"><input id="min" type="number" inputmode="numeric" min="1" max="1440" placeholder="Хвилини" aria-label="Хвилини"><input id="date" type="date" aria-label="Дата"></div>
 <div class="row"><button id="add" class="on">Додати</button><button id="timer">Старт таймера</button></div>
 </section>
+<h2>Колесо життя</h2>
+<section>
+<p>Оціни задоволеність у кожній сфері від 1 до 10.</p>
+<svg id="wheelSvg" viewBox="-130 -130 260 260" role="img" aria-label="Діаграма Колеса життя"></svg>
+<div id="wheelGrid" class="wheel-grid"></div>
+<div class="row"><input id="wheelDate" type="date" aria-label="Дата оцінки"><button id="saveWheel" class="on">Зберегти оцінку</button><button id="resetWheel">Скинути</button></div>
+<p id="wheelStatus" role="status" aria-live="polite"></p>
+<div id="wheelHistory" class="wheel-list"></div>
+</section>
 <h2>Звіт</h2>
 <div class="row" id="tabs"></div>
 <section style="margin-top:8px"><p id="sum"></p><svg id="pie" viewBox="-50 -50 100 100" role="img" aria-label="Кругова діаграма часу за категоріями" style="display:block;width:100%;max-width:260px;margin:8px auto 16px"></svg><div class="chart" id="chart"></div><div class="lab" id="lab"></div><div id="list"></div></section>
@@ -79,6 +98,8 @@ const $=i=>document.getElementById(i);
 const COL=['#4766e8','#e8833a','#23a272','#e0445c','#a85bd0','#1797b5','#b59412','#7a849e'];
 const BASE=['Навчання','Робота','Спорт','YouTube','Соцмережі','Читання'];
 let M={},col={},off=[],extra=[],sub={},names={},sel=0,selSub='',del='',per=0,ready=false,db=null,uid,chain=Promise.resolve();
+const WHEEL_AREAS=['Здоровʼя','Особисте життя','Робота','Фінанси','Друзі','Розвиток','Духовність','Дозвілля'];
+let wheel={scores:Object.fromEntries(WHEEL_AREAS.map(n=>[n,5])),history:{}};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=(y,m,d)=>new Date(y,m,d);
 const fmt=m=>m<60?m+' хв':Math.floor(m/60)+' год'+(m%60?' '+m%60+' хв':'');
@@ -111,6 +132,51 @@ function renameSub(parent,oldName,newName){
  for(const [month,entries] of Object.entries(M)){let dirty=false;for(const entry of Object.values(entries)){if(entry.c===parent&&entry.sub===oldName){entry.sub=newName;dirty=true}}if(dirty)changed.push(month)}
  const timer=store('time-timer');if(timer?.c===parent&&timer.sub===oldName){timer.sub=newName;store('time-timer',timer)}
  selSub=newName;del='';save('cats');changed.forEach(save);render();$('status').textContent='Підпункт перейменовано.';
+}
+function saveWheelData(){store('time-wheel',wheel)}
+function wheelPoint(index,value,radius=100){
+ const angle=-Math.PI/2+index*Math.PI*2/WHEEL_AREAS.length;
+ return [Math.cos(angle)*radius*value/10,Math.sin(angle)*radius*value/10];
+}
+function renderWheel(){
+ const svg=$('wheelSvg');svg.replaceChildren();
+ const ns='http://www.w3.org/2000/svg';
+ const node=(tag,attrs,text='')=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text)e.textContent=text;svg.append(e);return e};
+ for(let ring=2;ring<=10;ring+=2){
+  const points=WHEEL_AREAS.map((_,i)=>wheelPoint(i,ring).join(',')).join(' ');
+  node('polygon',{points,fill:'none',stroke:'var(--ln)','stroke-width':ring===10?1.4:1});
+ }
+ WHEEL_AREAS.forEach((name,i)=>{
+  const p=wheelPoint(i,10);node('line',{x1:0,y1:0,x2:p[0],y2:p[1],stroke:'var(--ln)','stroke-width':1});
+  const label=wheelPoint(i,10,112);
+  const text=node('text',{x:label[0],y:label[1]+3,'text-anchor':label[0]<-15?'end':label[0]>15?'start':'middle','font-size':10,'font-weight':700,fill:'var(--mu)'},name);
+  if(Math.abs(label[0])<15)text.setAttribute('dominant-baseline','middle');
+ });
+ const scorePoints=WHEEL_AREAS.map((name,i)=>wheelPoint(i,Number(wheel.scores[name])||0).join(',')).join(' ');
+ node('polygon',{points:scorePoints,fill:'rgba(52,120,246,.22)',stroke:'#3478f6','stroke-width':2.5,'stroke-linejoin':'round'});
+ WHEEL_AREAS.forEach((name,i)=>{
+  const p=wheelPoint(i,Number(wheel.scores[name])||0);
+  node('circle',{cx:p[0],cy:p[1],r:4.5,fill:'#3478f6',stroke:'#fff','stroke-width':1.5});
+ });
+ $('wheelGrid').replaceChildren();
+ WHEEL_AREAS.forEach(name=>{
+  const row=el('div','',$('wheelGrid'),'wheel-scale');el('label',name,row);
+  const range=document.createElement('input');range.type='range';range.min='1';range.max='10';range.step='1';range.value=wheel.scores[name]||5;range.setAttribute('aria-label',name);
+  const output=document.createElement('output');output.textContent=range.value;
+  range.oninput=()=>{wheel.scores[name]=Number(range.value);output.textContent=range.value;saveWheelData();renderWheel()};
+  row.append(range,output);
+ });
+ const history=$('wheelHistory');history.replaceChildren();
+ const dates=Object.keys(wheel.history).sort((a,b)=>b.localeCompare(a));
+ if(!dates.length)el('p','Історія порожня. Збережи першу оцінку.',history);
+ else dates.forEach(date=>{
+  const row=el('div','',history,'wheel-snapshot');
+  const scores=wheel.history[date],average=(Object.values(scores).reduce((s,v)=>s+Number(v||0),0)/WHEEL_AREAS.length).toFixed(1);
+  el('span',date+' · середня оцінка '+average,row);
+  const buttons=el('div','',row,'row');
+  const load=el('button','Відкрити',buttons);load.onclick=()=>{wheel.scores={...wheel.scores,...scores};$('wheelDate').value=date;saveWheelData();renderWheel();$('wheelStatus').textContent='Оцінку за '+date+' завантажено.'};
+  const remove=el('button','Видалити',buttons);remove.onclick=()=>{delete wheel.history[date];saveWheelData();renderWheel();$('wheelStatus').textContent='Оцінку видалено.'};
+ });
 }
 function addEntry(c,m,d,child=''){const k=d.slice(0,7),entry={d,c,m};if(child)entry.sub=child;M[k]={...M[k],[Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:entry};save(k);render()}
 function render(){
@@ -161,6 +227,14 @@ function render(){
 [15,30,45,60].forEach(v=>el('button',v+' хв',$('quick')).onclick=()=>$('min').value=v);
 $('color').onchange=()=>{col={...col,[cats()[sel]]:$('color').value};save('all');render()};
 $('date').value=iso(new Date());$('date').onchange=render;
+$('wheelDate').value=iso(new Date());
+$('saveWheel').onclick=()=>{
+ const date=$('wheelDate').value;
+ if(!date){$('wheelStatus').textContent='Оберіть дату оцінки.';return}
+ wheel.history={...wheel.history,[date]:{...wheel.scores}};
+ saveWheelData();renderWheel();$('wheelStatus').textContent='Оцінку збережено за '+date+'.';
+};
+$('resetWheel').onclick=()=>{wheel.scores=Object.fromEntries(WHEEL_AREAS.map(n=>[n,5]));saveWheelData();renderWheel();$('wheelStatus').textContent='Усі оцінки скинуті на 5.'};
 $('min').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
 $('newcat').onkeydown=e=>{if(e.key==='Enter')$('addcat').click()};
 $('newsub').onkeydown=e=>{if(e.key==='Enter')$('addsub').click()};
@@ -185,10 +259,10 @@ $('timer').onclick=()=>{const t=store('time-timer');
 $('addcat').onclick=()=>{const n=$('newcat').value.trim();if(!n)return;const base=BASE.find(k=>sphereName(k).toLocaleLowerCase()===n.toLocaleLowerCase());if(base){off=off.filter(x=>x!==base)}else if(cats().some(x=>x.toLocaleLowerCase()===n.toLocaleLowerCase())){$('status').textContent='Така сфера вже існує.';return}else extra=[...extra,n];sel=cats().indexOf(base?sphereName(base):n);selSub='';$('newcat').value='';save('cats');render()};
 $('addsub').onclick=()=>{const n=$('newsub').value.trim(),parent=cats()[sel];if(!n||!parent)return;if(n.length>20||(sub[parent]||[]).some(x=>x.toLocaleLowerCase()===n.toLocaleLowerCase())){$('status').textContent='Такий підпункт уже існує або назва задовга.';return}sub[parent]=[...(sub[parent]||[]),n];selSub=n;$('newsub').value='';save('cats');render()};
 setInterval(()=>{if(store('time-timer'))render()},15000);
-function local(){const s=store('time-data');if(s){M=s.M||{};extra=Array.isArray(s.extra)?s.extra:[];off=Array.isArray(s.off)?s.off:[];col=s.col||{};sub=s.sub&&typeof s.sub==='object'?s.sub:{};names=s.names&&typeof s.names==='object'?s.names:{}}ready=true;$('status').textContent='Дані зберігаються лише в цьому браузері.';render()}
+function local(){const s=store('time-data');if(s){M=s.M||{};extra=Array.isArray(s.extra)?s.extra:[];off=Array.isArray(s.off)?s.off:[];col=s.col||{};sub=s.sub&&typeof s.sub==='object'?s.sub:{};names=s.names&&typeof s.names==='object'?s.names:{}}const w=store('time-wheel');if(w&&typeof w==='object'){if(w.scores&&typeof w.scores==='object')WHEEL_AREAS.forEach(n=>{if(Number(w.scores[n])>=1&&Number(w.scores[n])<=10)wheel.scores[n]=Number(w.scores[n])});if(w.history&&typeof w.history==='object')wheel.history=w.history}ready=true;$('status').textContent='Дані зберігаються лише в цьому браузері.';render();renderWheel()}
 render();
 local();
-$('exp').onclick=async()=>{const name='mii-chas-'+iso(new Date())+'.json',f=new File([JSON.stringify({M,extra,off,col,sub,names})],name,{type:'application/json'});
+$('exp').onclick=async()=>{const name='mii-chas-'+iso(new Date())+'.json',f=new File([JSON.stringify({M,extra,off,col,sub,names,wheel})],name,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
  const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click()};
 $('imp').onclick=()=>$('file').click();
@@ -199,7 +273,9 @@ $('file').onchange=async()=>{try{const d=JSON.parse(await $('file').files[0].tex
  if(Array.isArray(d.off))off=d.off.filter(x=>BASE.includes(x));
  if(d.names&&typeof d.names==='object')for(const k of BASE)if(typeof d.names[k]==='string'&&d.names[k].length<=20)names[k]=d.names[k];
  if(d.sub&&typeof d.sub==='object')for(const k in d.sub)if(Array.isArray(d.sub[k]))sub[k]=[...new Set((sub[k]||[]).concat(d.sub[k].filter(x=>typeof x==='string'&&x.length<=20)))];
- for(const k in d.col||{})if(/^#[0-9a-f]{6}$/i.test(d.col[k]))col[k]=d.col[k];save('all');render();$('status').textContent='Відновлено записів: '+n}catch(e){$('status').textContent='Це не файл копії трекера.'}$('file').value=''};
+ for(const k in d.col||{})if(/^#[0-9a-f]{6}$/i.test(d.col[k]))col[k]=d.col[k];
+ if(d.wheel&&typeof d.wheel==='object'){if(d.wheel.scores&&typeof d.wheel.scores==='object')WHEEL_AREAS.forEach(k=>{if(Number(d.wheel.scores[k])>=1&&Number(d.wheel.scores[k])<=10)wheel.scores[k]=Number(d.wheel.scores[k])});if(d.wheel.history&&typeof d.wheel.history==='object')wheel.history=d.wheel.history;saveWheelData()}
+ save('all');render();renderWheel();$('status').textContent='Відновлено записів: '+n}catch(e){$('status').textContent='Це не файл копії трекера.'}$('file').value=''};
 navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
 'serviceWorker' in navigator&&navigator.serviceWorker.register('sw.js');
 </script></body></html>
